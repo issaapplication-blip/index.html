@@ -410,6 +410,8 @@ const RAFIQ_I18N = (function () {
   }
 
   function setLanguage(code) {
+    // Accept only supported locale codes; never request arbitrary script paths.
+    if (!isKnown(code)) code = DEFAULT;
     var run = function () {
       var r = apply(code);
       var w = document.querySelector('.ra-lang');
@@ -417,8 +419,17 @@ const RAFIQ_I18N = (function () {
                          w.querySelector('.note'), code);
       return r;
     };
+
+    // The Arabic dictionary is also the source-text index for unmarked content.
+    // Ensure it exists even when setLanguage() is called without start().
+    if (!bundles[DEFAULT]) {
+      return loadScript(DEFAULT).then(function () {
+        if (code === DEFAULT || bundles[code]) return run();
+        return loadScript(code).then(run);
+      });
+    }
     if (bundles[code] || code === DEFAULT) return run();
-    return loadScript(code).then(function () { return run(); });
+    return loadScript(code).then(run);
   }
 
   function start() {
