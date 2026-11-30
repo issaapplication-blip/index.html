@@ -448,8 +448,17 @@ const RAFIQ_I18N = (function () {
       write(want);                      // and remember it from now on
     }
     buildButton();
-    return loadScript(want).then(function () {
+    // The Arabic dictionary is the canonical source for exact-text fallback
+    // translation, so it must be present before any non-Arabic locale applies.
+    return loadScript(DEFAULT).then(function () {
+      return want === DEFAULT ? bundles[DEFAULT] : loadScript(want);
+    }).then(function () {
       var r = setLanguage(want);
+      if (r && typeof r.then === 'function') return r.then(function (result) {
+        result.auto = auto;
+        result.detected = detected;
+        return result;
+      });
       r.auto = auto;
       r.detected = detected;
       return r;
