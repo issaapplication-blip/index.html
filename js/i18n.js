@@ -113,6 +113,90 @@ const RAFIQ_I18N = (function () {
     return null;
   }
 
+  // Translate source-language text even when older page markup omitted
+  // data-i18n. Only exact, unambiguous Arabic source strings are replaced.
+  // Original text and author-supplied dir attributes are retained so users
+  // can switch languages repeatedly without losing the source content.
+  var sourceText = new WeakMap();
+  var sourceDir = new WeakMap();
+  var sourceAria = new WeakMap();
+  var sourceTitle = null;
+
+  function sourceKeyIndex() {
+    var source = bundles[DEFAULT] || {};
+    var index = Object.create(null);
+    var ambiguous = Object.create(null);
+    Object.keys(source).forEach(function (key) {
+      var value = source[key];
+      if (typeof value !== 'string' || !/[؀-ۿݐ-ݿ]/.test(value)) return;
+      if (Object.prototype.hasOwnProperty.call(index, value)) {
+        ambiguous[value] = true;
+      } else {
+        index[value] = key;
+      }
+    });
+    Object.keys(ambiguous).forEach(function (value) { delete index[value]; });
+    return index;
+  }
+
+  function translateSourceText(value, code, index) {
+    var key = index[value];
+    return key ? translate(key, code) : null;
+  }
+
+  function restoreDir(el) {
+    if (!sourceDir.has(el)) return;
+    var old = sourceDir.get(el);
+    if (old === null) el.removeAttribute('dir');
+    else el.setAttribute('dir', old);
+  }
+
+  function translateUnmarkedContent(code) {
+    var index = sourceKeyIndex();
+    var root = document.querySelector('main') || document.body;
+    if (!root) return;
+
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var nodes = [];
+    var node;
+    while ((node = walker.nextNode())) nodes.push(node);
+
+    for (var i = 0; i < nodes.length; i++) {
+      var textNode = nodes[i];
+      var parent = textNode.parentElement;
+      if (!parent || parent.closest('[data-i18n], .ra-lang, script, style, noscript, textarea, input, select, option, svg')) continue;
+
+      if (!sourceText.has(textNode)) sourceText.set(textNode, textNode.nodeValue);
+      var original = sourceText.get(textNode);
+      var trimmed = original.trim();
+      if (!/[؀-ۿݐ-ݿ]/.test(trimmed)) continue;
+
+      var translated = code === DEFAULT ? null : translateSourceText(trimmed, code, index);
+      var leading = original.slice(0, original.indexOf(trimmed));
+      var trailing = original.slice(original.indexOf(trimmed) + trimmed.length);
+      textNode.nodeValue = translated ? leading + translated + trailing : original;
+
+      if (!sourceDir.has(parent)) sourceDir.set(parent, parent.hasAttribute('dir') ? parent.getAttribute('dir') : null);
+      restoreDir(parent);
+      if (!translated && /[؀-ۿݐ-ݿ]/.test(trimmed)) parent.setAttribute('dir', 'rtl');
+    }
+
+    // Titles and accessible names are part of the interface too.
+    if (sourceTitle === null) sourceTitle = document.title;
+    var titleKey = document.body && document.body.getAttribute('data-i18n-title');
+    var translatedTitle = titleKey ? translate(titleKey, code) : translateSourceText(sourceTitle, code, index);
+    document.title = translatedTitle || sourceTitle;
+
+    var ariaEls = document.querySelectorAll('[aria-label]:not([data-i18n-aria])');
+    for (var j = 0; j < ariaEls.length; j++) {
+      var el = ariaEls[j];
+      if (!sourceAria.has(el)) sourceAria.set(el, el.getAttribute('aria-label'));
+      var originalAria = sourceAria.get(el);
+      var translatedAria = translateSourceText(originalAria, code, index);
+      el.setAttribute('aria-label', translatedAria || originalAria);
+    }
+  }
+
   /* Apply a language to the current page */
   function apply(code, opts) {
     opts = opts || {};
