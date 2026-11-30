@@ -256,6 +256,9 @@ const RAFIQ_I18N = (function () {
       if (a) al[k].setAttribute('aria-label', a);
     }
 
+    // Translate unmarked source-language copy and set direction for remaining Arabic.
+    translateUnmarkedContent(code);
+
     // tell the page - and anything that renders its own text, such as the
     // install hint - that the language just changed
     document.dispatchEvent(new CustomEvent('rafiq:i18n', {
