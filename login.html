@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087f58"><title>تسجيل الدخول | RAFIQ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:#f4f8f6;color:#17372d;font-family:Arial,Tahoma,sans-serif}
+main{width:min(100%,440px);background:#fff;padding:28px;border-radius:20px;box-shadow:0 8px 30px #17372d14}
+h1{margin:0 0 8px;color:#087f58;text-align:center}p{line-height:1.8;color:#586b63}
+label{display:block;margin:16px 0 6px;font-weight:700}input{width:100%;padding:13px;border:1px solid #cbdad2;border-radius:10px;font-size:16px}
+button{width:100%;margin-top:18px;padding:13px;border:0;border-radius:10px;background:#087f58;color:white;font-weight:700;font-size:16px;cursor:pointer}
+button.secondary{background:#eaf2ef;color:#17372d;margin-top:8px}
+#message{padding:10px;border-radius:9px;background:#fff8e8;min-height:24px}a{color:#087f58}
+</style></head>
+<body><main>
+<h1>RAFIQ | رفيق</h1><p style="text-align:center">تسجيل الدخول إلى حسابك</p>
+<form id="login-form">
+<label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="submit" type="submit">تسجيل الدخول</button>
+<button class="secondary" id="reset" type="button">إرسال رابط إعادة تعيين كلمة المرور</button>
+</form>
+<p id="message" role="status" aria-live="polite"></p>
+<p style="text-align:center"><a href="/">العودة إلى الصفحة الرئيسية</a></p>
+</main>
+<script type="module">
+import { getSupabase, getCurrentProfile, safeReturnTo } from "./js/supabase-auth.js";
+const form=document.getElementById("login-form"), message=document.getElementById("message"), submit=document.getElementById("submit");
+const params=new URLSearchParams(location.search);
+const returnTo=safeReturnTo(params.get("returnTo"));
+function say(text){message.textContent=text}
+if(params.get("reason")==="pending") say("الحساب غير نشط أو بانتظار موافقة الإدارة. يرجى التواصل مع الإدارة.");
+if(params.get("reason")==="forbidden") say("ليس لديك صلاحية الوصول إلى الصفحة المطلوبة.");
+if(params.get("password-reset")==="1") say("تم فتح رابط إعادة التعيين. إذا لم يعمل الرابط، اطلب رابطاً جديداً.");
+const current=await getCurrentProfile();
+if(current.user && current.profile?.status==="active") location.replace(returnTo || (current.profile.role==="admin"?"/admin.html":"/account.html"));
+form.addEventListener("submit",async e=>{
+ e.preventDefault(); submit.disabled=true; say("جارٍ التحقق من بيانات الدخول…");
+ const {error}=await getSupabase().auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
+ if(error){say("تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.");submit.disabled=false;return}
+ const result=await getCurrentProfile();
+ if(!result.profile || result.profile.status!=="active"){
+   await getSupabase().auth.signOut(); say("تم التحقق من الحساب، لكنه غير نشط أو بانتظار موافقة الإدارة.");submit.disabled=false;return;
+ }
+ location.replace(returnTo || (result.profile.role==="admin"?"/admin.html":"/account.html"));
+});
+document.getElementById("reset").addEventListener("click",async()=>{
+ const email=document.getElementById("email").value.trim();
+ if(!email){say("أدخل البريد الإلكتروني أولاً.");return}
+ const {error}=await getSupabase().auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/password-reset.html"});
+ say(error?"تعذر إرسال الرابط. تحقق من إعدادات البريد الإلكتروني.":"إذا كان البريد مسجلاً، فسيصلك رابط إعادة تعيين كلمة المرور.");
+});
+</script></body></html>
