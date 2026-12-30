@@ -292,3 +292,41 @@ a.btn {
   .ra-lang-btn { font-size: 13px; padding: 8px 11px; }
   .ra-lang-btn .lbl { max-width: 92px; }
 }
+
+/* Homepage hierarchy and four core service categories. */
+.home-page main { max-width: 1120px; padding-inline: clamp(12px, 2.2vw, 24px); }
+.home-page .brand {
+  padding: clamp(20px, 3vw, 34px) clamp(16px, 3vw, 30px);
+  border-color: #d9eae1;
+  box-shadow: 0 12px 32px rgba(8, 88, 61, .09);
+}
+.home-page .brand h1 { color: #075f44; }
+.home-page .brand .who { font-size: 15px; }
+.home-page .cta .c-main { min-height: 70px; }
+.home-page nav[aria-labelledby="pickTitle"] { padding: clamp(18px, 2.5vw, 28px); }
+.home-page #pickTitle { margin: 0 0 14px; }
+.home-page .pick { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.home-page .pick a { min-height: 168px; padding: 20px 17px 17px; border-color: #d7e6de; }
+.home-page .pick a.primary-service { background: linear-gradient(155deg, #fff 38%, #f0f8f3 100%); }
+.home-page .pick a:hover { border-color: #66a98b; }
+.home-page .pick a:focus-visible,
+.home-page .cta a:focus-visible,
+.home-page a.btn:focus-visible,
+.home-page button.btn:focus-visible,
+.home-page footer a:focus-visible {
+  outline: 3px solid #075f44;
+  outline-offset: 3px;
+}
+.home-page .pick .rank { top: 14px; inset-inline-start: 14px; }
+.home-page .pick .ic { margin-top: 6px; }
+.home-page .about .lead { border-radius: 12px; }
+@media (max-width: 820px) {
+  .home-page .pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .home-page .pick { grid-template-columns: 1fr; }
+  .home-page .pick a { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-page .pick a { transition: none; }
+}
